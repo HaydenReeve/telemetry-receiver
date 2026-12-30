@@ -1,0 +1,7 @@
+.vale/
+.wrangler/
+node_modules/
+
+# Files that Wrangler reads secrets from.
+.dev.vars*
+.env*

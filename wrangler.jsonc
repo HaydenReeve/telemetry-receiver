@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "telemetry-receiver",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+
+  // Each released build of a mod keeps this free address, so never change the name above.
+  "workers_dev": true,
+  // If this is true, each version also has an address of its own, and an old one stays reachable.
+  "preview_urls": false,
+  // Cloudflare's request logs can hold IP addresses.
+  "observability": { "enabled": false },
+
+  // Kilobytes a minute at one Cloudflare location.
+  "ratelimits": [
+    { "name": "SENDER_LIMIT", "namespace_id": "1", "simple": { "limit": 500, "period": 60 } },
+    { "name": "SHARED_LIMIT", "namespace_id": "2", "simple": { "limit": 2000, "period": 60 } }
+  ],
+
+  "secrets": { "required": ["AXIOM_TOKEN"] },
+  "vars": {
+    // The domain of the region that holds the datasets.
+    "AXIOM_DOMAIN": "us-east-1.aws.edge.axiom.co",
+    // At 1, every report stays whole. At 10, about one in ten does, and the others leave only their small fields.
+    "WHOLE_ONE_IN": 1
+  }
+}
