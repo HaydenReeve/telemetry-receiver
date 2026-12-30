@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="420" viewBox="0 0 1200 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">telemetry-receiver</title>
+  <desc id="desc">A report from a game mod passes six checks in order: its address, its type, its size, its sender's limit, its body, and the limit for everyone. A report that fails a check gets that check's answer: 404, 415, 413, 429, 400, or 429. One that passes them all goes to Axiom, and the mod gets 204 once Axiom takes it.</desc>
+
+  <rect width="1200" height="420" rx="20" fill="#101418"/>
+
+  <g id="title-block">
+    <text x="64" y="104" fill="#F3F1EC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="58" font-weight="700">telemetry-receiver</text>
+    <text x="64" y="154" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28">Checks each report that a game mod sends, and passes on only the fields it knows.</text>
+  </g>
+
+  <g id="path" stroke="#7CC7A2" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M78 286 H1130"/>
+    <path d="M1120 275 L1134 286 L1120 297" stroke-linejoin="round"/>
+  </g>
+  <circle cx="78" cy="286" r="9" fill="#7CC7A2"/>
+  <text x="64" y="244" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="600">Report</text>
+
+  <g id="checks">
+    <g transform="translate(226 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Address</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">404</text>
+    </g>
+    <g transform="translate(368 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Type</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">415</text>
+    </g>
+    <g transform="translate(510 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Size</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">413</text>
+    </g>
+    <g transform="translate(652 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Sender</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">429</text>
+    </g>
+    <g transform="translate(794 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Body</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">400</text>
+    </g>
+    <g transform="translate(936 0)">
+      <text y="244" text-anchor="middle" fill="#F3F1EC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22">Everyone</text>
+      <path d="M0 260 V274 M0 298 V312" stroke="#F3F1EC" stroke-width="5" stroke-linecap="round"/>
+      <path d="M0 324 V342" stroke="#46515D" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <text y="372" text-anchor="middle" fill="#A3ADB8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24">429</text>
+    </g>
+  </g>
+
+  <g id="result">
+    <text x="1136" y="244" text-anchor="end" fill="#7CC7A2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="600">Axiom</text>
+    <text x="1136" y="372" text-anchor="end" fill="#7CC7A2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">204</text>
+  </g>
+</svg>
