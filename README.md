@@ -20,7 +20,9 @@ It accepts reports from [Vanilla+ UI](https://github.com/HaydenReeve/sts2-vanill
 | `POST /v1/vanilla-plus-ui/marks` | One fight's count of wrong rounds, of right rounds with a `?` that chance alone doesn't explain, and of rounds with no forecast, as in [`every-count.json`](tests/every-count.json) |
 | `POST /v1/vanilla-plus-ui/error` | One error in the mod, or the name of the mod's work that the game's last launch ended during, as in [`every-error.json`](tests/every-error.json) |
 
-A report of a wrong round has the HP, block, powers, relics, and orbs of everyone in the fight. It has the forecast, what happened, and the cards and hits behind the result. It also has the versions of the game and the mod, and the ID and version of each mod that changes gameplay. A report of an error has what the error did to the mod, what the mod was doing, the exception types, and the stack trace as method names. No field is for a player's name, a Steam ID, or the text of an error.
+A report of a wrong round has the HP, block, powers, relics, and orbs of everyone in the fight. It has the forecast, what happened, and the cards and hits behind the result. It also has the versions of the game and the mod, and the ID and version of each mod that changes gameplay.
+
+A report of an error has what the error did to the mod, what the mod was doing, the exception types, and the stack trace as method names. No field is for a player's name, a Steam ID, or the text of an error.
 
 No address gives any data back.
 

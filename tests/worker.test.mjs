@@ -103,7 +103,13 @@ test('an error keeps every value that the mod can send', async () => {
 
 test('a crash has no stack', async () => {
   const { send, rows } = start();
-  const crash = { schemaVersion: 1, modVersion: '0.1.2', gameVersion: 'v0.115.0', effect: 'endedDuring', during: 'Tick' };
+  const crash = {
+    schemaVersion: 1,
+    modVersion: '0.1.2',
+    gameVersion: 'v0.115.0',
+    effect: 'endedDuring',
+    during: 'Tick',
+  };
   assert.equal(await send(JSON.stringify(crash), { path: ERROR }), 204);
   assert.deepEqual(rows(), [crash]);
 });

@@ -115,7 +115,7 @@ This query shows how often each error came in, and what it did to the mod.
 
 - **`effect`** is `skipped` when the mod went on without a part of its work, `switchedOff` when it switched itself off, and `notLoaded` when it didn't start.
 - **`endedDuring`** means that the game ended during the work in `during`. Something else can end it at that moment, such as a power cut, so look for more than one before you act.
-- **A line of `stack`**, such as `VanillaPlusUI.Display.BarMarks.Add+31`, is a method and a position in its compiled code. A method that a mod has patched shows no position. To find a position, decompile the same version of the mod or the game.
+- **A line of `stack`**, such as `VanillaPlusUI.Display.BarMarks.Add+31`, is a method and a position in its compiled code. A method that a mod has patched doesn't show a position. To find a position, decompile the same version of the mod or the game.
 
 ## Switch it off
 
