@@ -6,7 +6,7 @@ Run each command at the root of the repository.
 
 ## Check it live
 
-These checks add one report and one count to the dataset.
+These checks add one report, one count, and one error to the dataset.
 
 Put your own address in the first line. Each comment gives the answer to expect.
 
@@ -14,9 +14,10 @@ Put your own address in the first line. Each comment gives the answer to expect.
 $mod = 'https://telemetry-receiver.<your subdomain>.workers.dev/v1/vanilla-plus-ui'
 $check = '-s', '-w', '%{http_code}\n', '-H', 'Content-Type: application/json'
 
-# A report and a count: 204 and 204.
+# A report, a count, and an error: 204 each time.
 curl @check --data-binary '@tests/every-field.json' "$mod/mismatch"
 curl @check --data-binary '@tests/every-count.json' "$mod/marks"
+curl @check --data-binary '@tests/every-error.json' "$mod/error"
 
 # A body that isn't JSON: 400.
 curl @check --data 'hello' "$mod/mismatch"
@@ -49,11 +50,11 @@ curl @check -H "Authorization: Bearer $add" --data $query "$axiom/query/_apl?for
 # The token that reads can't add data: 403.
 curl @check -H "Authorization: Bearer $read" --data '[{"note": "test"}]' "$axiom/ingest/vanilla-plus-ui"
 
-# The token that reads can read: the two rows, then 200.
+# The token that reads can read: the three rows, then 200.
 curl @check -H "Authorization: Bearer $read" --data $query "$axiom/query/_apl?format=tabular"
 ```
 
-Then check that neither row contains your IP address.
+Then check that no row contains your IP address.
 
 ## Read the data
 
@@ -63,7 +64,7 @@ Anyone can send a false report that looks real, so treat each one as a lead to c
 
 The lists in a row, such as `inTheFight` and `causes`, stop at 200 names.
 
-A row with `rounds` is a count, and any other row is a report.
+A row with `rounds` is a count, a row with `effect` is an error, and any other row is a report of a wrong round.
 
 ### Wrong numbers with no `?`
 
@@ -79,12 +80,12 @@ This query shows which powers and relics were in the fight when a wrong forecast
 
 ### Wrong and marked rounds
 
-This query adds up each release's rounds, the wrong ones, and the right ones with a `?` that chance alone doesn't explain.
+This query adds up each release's rounds, the wrong ones, the right ones with a `?` that chance alone doesn't explain, and the ones with no forecast. `rounds` leaves out the rounds with no forecast.
 
 ```kusto
 ['vanilla-plus-ui']
 | where isnotnull(rounds)
-| summarize rounds = sum(rounds), wrong = sum(wrongRounds), marked = sum(markedRounds) by modVersion
+| summarize rounds = sum(rounds), wrong = sum(wrongRounds), marked = sum(markedRounds), missing = sum(missingRounds) by modVersion
 ```
 
 ### Causes of a `?`
@@ -100,6 +101,21 @@ The example count gives 12 and 7.
 | summarize rounds = sum(causeRounds) by causes
 | order by rounds desc
 ```
+
+### Errors
+
+This query shows how often each error came in, and what it did to the mod.
+
+```kusto
+['vanilla-plus-ui']
+| where isnotempty(effect)
+| summarize reports = count() by effect, during, errors = tostring(errors), stack = tostring(stack), modVersion
+| order by reports desc
+```
+
+- **`effect`** is `skipped` when the mod went on without a part of its work, `switchedOff` when it switched itself off, and `notLoaded` when it didn't start.
+- **`endedDuring`** means that the game ended during the work in `during`. Something else can end it at that moment, such as a power cut, so look for more than one before you act.
+- **A line of `stack`**, such as `VanillaPlusUI.Display.BarMarks.Add+31`, is a method and a position in its compiled code. A method that a mod has patched shows no position. To find a position, decompile the same version of the mod or the game.
 
 ## Switch it off
 

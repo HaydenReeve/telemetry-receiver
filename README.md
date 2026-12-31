@@ -17,9 +17,10 @@ It accepts reports from [Vanilla+ UI](https://github.com/HaydenReeve/sts2-vanill
 | Request | Body |
 | --- | --- |
 | `POST /v1/vanilla-plus-ui/mismatch` | One round that ended differently from the mod's forecast, as in [`every-field.json`](tests/every-field.json) |
-| `POST /v1/vanilla-plus-ui/marks` | One fight's count of wrong rounds, and of right rounds with a `?` that chance alone doesn't explain, as in [`every-count.json`](tests/every-count.json) |
+| `POST /v1/vanilla-plus-ui/marks` | One fight's count of wrong rounds, of right rounds with a `?` that chance alone doesn't explain, and of rounds with no forecast, as in [`every-count.json`](tests/every-count.json) |
+| `POST /v1/vanilla-plus-ui/error` | One error in the mod, or the name of the mod's work that the game's last launch ended during, as in [`every-error.json`](tests/every-error.json) |
 
-A report of a wrong round has the HP, block, powers, relics, and orbs of everyone in the fight. It has the forecast, what happened, and the cards and hits behind the result. It also has the versions of the game and the mod, and the ID and version of each mod that changes gameplay. No field is for a player's name or Steam ID.
+A report of a wrong round has the HP, block, powers, relics, and orbs of everyone in the fight. It has the forecast, what happened, and the cards and hits behind the result. It also has the versions of the game and the mod, and the ID and version of each mod that changes gameplay. A report of an error has what the error did to the mod, what the mod was doing, the exception types, and the stack trace as method names. No field is for a player's name, a Steam ID, or the text of an error.
 
 No address gives any data back.
 
@@ -36,6 +37,7 @@ This is the [example count](tests/every-count.json) with a `playerName` added, w
   "rounds": 21,
   "wrongRounds": 1,
   "markedRounds": 19,
+  "missingRounds": 2,
   "causes": { "RELIC.CHARONS_ASHES": 12, "POWER.HAILSTORM_POWER": 7 }
 }
 ```
@@ -50,6 +52,7 @@ The service sends this row to Axiom, without the `playerName`:
   "rounds": 21,
   "wrongRounds": 1,
   "markedRounds": 19,
+  "missingRounds": 2,
   "causes": ["RELIC.CHARONS_ASHES", "POWER.HAILSTORM_POWER"],
   "causeRounds": [12, 7]
 }
@@ -63,6 +66,7 @@ The service doesn't store anything itself.
 
 - **Only known fields.** It drops every other field.
 - **Only plain names.** A name, such as a relic's, can contain only the letters A to Z, digits, `_`, `.`, `+`, and `-`, up to 64 characters. The service replaces any other text in a name with `(removed)`. In the names of powers and causes, it turns each space into `_`, and drops a name that still breaks the rule.
+- **Only lines of code.** A line of an error can also contain `<`, `>`, `` ` ``, `|`, `,`, and `$`, and can start with `mod:`. It can have up to 200 characters. Each list of lines stops at 30.
 - **No IP address.** The service uses the address to limit each sender, and doesn't pass it on. Cloudflare's stored logs can record it, so they're off.
 - **The whole report.** The row of a wrong round has a few small fields to search by, and every known field of the report as JSON, in `report`. To save storage, raise `WHOLE_ONE_IN` in `wrangler.jsonc`: at 10, about one wrong round in ten keeps its `report`.
 - **30 days.** Axiom's free plan deletes older rows.
