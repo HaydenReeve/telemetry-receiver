@@ -1,6 +1,7 @@
 const MAX_BYTES = 131_072;
 const MAX_PARTS = 12_000; // The values in one body. More would use up the time that Cloudflare allows.
 const MAX_NAMES = 200; // The names in each list that the charts use, and in each group of counts.
+const MAX_LINES = 30; // The most lines in each list of an error.
 const MAX_ROUNDS = 1000; // The most in a real count, so that one false count can't spoil a chart's sum.
 
 export default {
@@ -50,8 +51,11 @@ const rounds = (value) => (Number.isInteger(value) && value >= 0 && value <= MAX
 const flag = (value) => (typeof value === 'boolean' ? value : undefined);
 const isName = (value) => typeof value === 'string' && /^[\w.+-]{1,64}$/.test(value);
 const name = (value) => (isName(value) ? value : value == null ? undefined : '(removed)');
+// The mod's name for a type or a method, such as `System.Collections.Generic.Dictionary`2.get_Item+23`.
+const isCode = (value) => typeof value === 'string' && /^(mod:)?([\w.+<>|,$-]|`\d){1,200}$/.test(value);
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const list = (read) => (value) => (Array.isArray(value) ? value.map(read).filter(Boolean) : undefined);
+const code = (value) => list((line) => (isCode(line) ? line : '(removed)'))(value)?.slice(0, MAX_LINES);
 const object = (fields) => (value) =>
   isObject(value)
     ? Object.fromEntries(
@@ -80,6 +84,7 @@ const state = object({
 const intents = list(object({ kind: name, damage: number, hits: number }));
 const modifiers = list(object({ source: name, share: number }));
 
+const EFFECTS = ['skipped', 'switchedOff', 'notLoaded', 'endedDuring'];
 const header = { schemaVersion: number, modVersion: name, gameVersion: name };
 
 // Every body that the service accepts. It drops any field that this list lacks.
@@ -153,6 +158,7 @@ const FORMATS = {
       rounds,
       wrongRounds: rounds,
       markedRounds: rounds,
+      missingRounds: rounds,
       causes: amounts(rounds),
     }),
     // Axiom turns each key of an object into a field, and allows 256 fields. So the names and their rounds go in as lists.
@@ -162,6 +168,11 @@ const FORMATS = {
         causes: Object.keys(causes),
         causeRounds: Object.values(causes),
       },
+  },
+  '/v1/vanilla-plus-ui/error': {
+    // A crash has no list, because a game that ended leaves only the name of the mod's work.
+    read: object({ ...header, effect: name, during: name, errors: code, stack: code }),
+    toRow: (error) => EFFECTS.includes(error.effect) && error,
   },
 };
 

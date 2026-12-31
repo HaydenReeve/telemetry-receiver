@@ -11,8 +11,10 @@ const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 
 const MISMATCH = '/v1/vanilla-plus-ui/mismatch';
 const MARKS = '/v1/vanilla-plus-ui/marks';
+const ERROR = '/v1/vanilla-plus-ui/error';
 const report = read('every-field.json');
 const count = read('every-count.json');
+const error = read('every-error.json');
 
 // Counts as Cloudflare documents its own limit: a call passes while the count is below the limit.
 const limiter = (limit) => {
@@ -93,6 +95,32 @@ test('a count keeps every value that the mod can send', async () => {
   assert.deepEqual(rows(), [{ ...JSON.parse(count), causes, causeRounds: [12, 7] }]);
 });
 
+test('an error keeps every value that the mod can send', async () => {
+  const { send, rows } = start();
+  assert.equal(await send(error, { path: ERROR }), 204);
+  assert.deepEqual(rows(), [JSON.parse(error)]);
+});
+
+test('a crash has no stack', async () => {
+  const { send, rows } = start();
+  const crash = {
+    schemaVersion: 1,
+    modVersion: '0.1.2',
+    gameVersion: 'v0.115.0',
+    effect: 'endedDuring',
+    during: 'Tick',
+  };
+  assert.equal(await send(JSON.stringify(crash), { path: ERROR }), 204);
+  assert.deepEqual(rows(), [crash]);
+});
+
+test('a list of code stops at 30 lines', async () => {
+  const { send, rows } = start();
+  const long = change((e) => (e.errors = e.stack = many(100, (i) => `A.B+${i}`)), error);
+  assert.equal(await send(long, { path: ERROR }), 204);
+  assert.deepEqual([rows()[0].errors.length, rows()[0].stack.length], [30, 30]);
+});
+
 test('a fight with no players, no history, and no question marks is real', async () => {
   const quiet = change((r) => {
     r.creatures.shift();
@@ -133,6 +161,13 @@ test('each kind of bad request gets its own answer', async () => {
     change((c) => (c.schemaVersion = 2), count),
   ];
   for (const body of wrongCounts) assert.equal(await status(body, { path: MARKS }), 400, body.slice(0, 50));
+  const wrongErrors = [
+    count,
+    change((e) => delete e.effect, error),
+    change((e) => (e.effect = 'hello'), error),
+    change((e) => (e.schemaVersion = 2), error),
+  ];
+  for (const body of wrongErrors) assert.equal(await status(body, { path: ERROR }), 400, body.slice(0, 50));
   assert.equal(await status(report, { axiom: 'down' }), 502);
   assert.equal(await status(report, { axiom: 403 }), 502);
 });
@@ -146,7 +181,9 @@ test('text that isn’t shaped like a name never reaches Axiom, wherever it is p
     'ＩＧＮＯＲＥ',
     'x\u200bx',
     '`whoami`',
-    'word'.repeat(20),
+    'word'.repeat(60),
+    'Players\\Alex\\save',
+    'Alex@example',
     "';DROP",
     '=cmd()',
   ];
@@ -170,9 +207,17 @@ test('text that isn’t shaped like a name never reaches Axiom, wherever it is p
     'the wrong rounds': (c, text) => (c.wrongRounds = text),
     'a new field': (c, text) => (c.note = text),
   };
+  const inError = {
+    'the work': (e, text) => (e.during = text),
+    'a kind of error': (e, text) => (e.errors = [text]),
+    'a line of the stack': (e, text) => (e.stack = ['A.B+1', text]),
+    'another mod': (e, text) => (e.stack = [`mod:${text}`]),
+    'the message': (e, text) => (e.message = text),
+  };
   for (const [places, from, path] of [
     [inReport, report, MISMATCH],
     [inCount, count, MARKS],
+    [inError, error, ERROR],
   ])
     for (const [place, put] of Object.entries(places))
       for (const text of texts) {
@@ -191,7 +236,7 @@ test('text that isn’t shaped like a name never reaches Axiom, wherever it is p
 });
 
 test('anything else in place of a name shows as removed', async () => {
-  for (const value of [5, true, ['NOTHING'], { x: 1 }]) {
+  for (const value of [5, true, ['NOTHING'], { x: 1 }, 'x'.repeat(65)]) {
     const { send, whole } = start();
     await send(change((r) => (r.creatures[0].move = value)));
     assert.equal(whole().creatures[0].move, '(removed)', JSON.stringify(value));
