@@ -6,7 +6,7 @@ Run each command at the root of the repository.
 
 ## Check it live
 
-These checks add one report, one count, and one error to the dataset.
+These checks add one report and one error to the dataset.
 
 Put your own address in the first line. Each comment gives the answer to expect.
 
@@ -14,9 +14,8 @@ Put your own address in the first line. Each comment gives the answer to expect.
 $mod = 'https://telemetry-receiver.<your subdomain>.workers.dev/v1/vanilla-plus-ui'
 $check = '-s', '-w', '%{http_code}\n', '-H', 'Content-Type: application/json'
 
-# A report, a count, and an error: 204 each time.
+# A report and an error: 204 each time.
 curl @check --data-binary '@tests/every-field.json' "$mod/mismatch"
-curl @check --data-binary '@tests/every-count.json' "$mod/marks"
 curl @check --data-binary '@tests/every-error.json' "$mod/error"
 
 # A body that isn't JSON: 400.
@@ -50,7 +49,7 @@ curl @check -H "Authorization: Bearer $add" --data $query "$axiom/query/_apl?for
 # The token that reads can't add data: 403.
 curl @check -H "Authorization: Bearer $read" --data '[{"note": "test"}]' "$axiom/ingest/vanilla-plus-ui"
 
-# The token that reads can read: the three rows, then 200.
+# The token that reads can read: the two rows, then 200.
 curl @check -H "Authorization: Bearer $read" --data $query "$axiom/query/_apl?format=tabular"
 ```
 
@@ -62,44 +61,20 @@ Paste a query into the **Query** tab in Axiom.
 
 Anyone can send a false report that looks real, so treat each one as a lead to confirm. A name can still spell a short sentence or a web address, so don't act on either. Give an AI agent only the token that reads.
 
-The lists in a row, such as `inTheFight` and `causes`, stop at 200 names.
+The lists in a row, such as `inTheFight` and `mods`, stop at 200 names.
 
-A row with `rounds` is a count, a row with `effect` is an error, and any other row is a report of a wrong round.
+A row with `effect` is an error, and any other row is a report of a wrong round.
 
-### Wrong numbers with no `?`
+### Wrong numbers
 
-This query shows which powers and relics were in the fight when a wrong forecast didn't show a `?`.
+This query counts the reports of wrong rounds for each power and relic in the fight.
 
 ```kusto
 ['vanilla-plus-ui']
-| where noQuestionMark == true
+| where isempty(effect)
 | mv-expand inTheFight to typeof(string)
 | summarize reports = count() by inTheFight, modVersion
 | order by reports desc
-```
-
-### Wrong and marked rounds
-
-This query adds up each release's rounds, the wrong ones, the right ones with a `?` that chance alone doesn't explain, and the ones with no forecast. `rounds` leaves out the rounds with no forecast.
-
-```kusto
-['vanilla-plus-ui']
-| where isnotnull(rounds)
-| summarize rounds = sum(rounds), wrong = sum(wrongRounds), marked = sum(markedRounds), missing = sum(missingRounds) by modVersion
-```
-
-### Causes of a `?`
-
-This query shows what causes a `?` in the most rounds.
-
-The example count gives 12 and 7.
-
-```kusto
-['vanilla-plus-ui']
-| where isnotnull(rounds)
-| mv-expand causes to typeof(string), causeRounds to typeof(long)
-| summarize rounds = sum(causeRounds) by causes
-| order by rounds desc
 ```
 
 ### Errors

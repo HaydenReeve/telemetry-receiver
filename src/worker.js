@@ -1,8 +1,7 @@
 const MAX_BYTES = 131_072;
 const MAX_PARTS = 12_000; // The values in one body. More would use up the time that Cloudflare allows.
-const MAX_NAMES = 200; // The names in each list that the charts use, and in each group of counts.
+const MAX_NAMES = 200; // The names in each list that the charts use, and in each group of amounts.
 const MAX_LINES = 30; // The most lines in each list of an error.
-const MAX_ROUNDS = 1000; // The most in a real count, so that one false count can't spoil a chart's sum.
 
 export default {
   async fetch(request, env) {
@@ -47,7 +46,6 @@ const network = (ip) => [...ip.split('::')[0].split(':'), 0, 0].slice(0, 3).join
 
 // Each reader returns a value that is safe to keep, or undefined, which JSON leaves out.
 const number = (value) => (Number.isFinite(value) ? value : undefined);
-const rounds = (value) => (Number.isInteger(value) && value >= 0 && value <= MAX_ROUNDS ? value : undefined);
 const flag = (value) => (typeof value === 'boolean' ? value : undefined);
 const isName = (value) => typeof value === 'string' && /^[\w.+-]{1,64}$/.test(value);
 const name = (value) => (isName(value) ? value : value == null ? undefined : '(removed)');
@@ -64,11 +62,11 @@ const object = (fields) => (value) =>
           .map(([key, field]) => [key, fields[key](field)]),
       )
     : undefined;
-const amounts = (read) => (value) =>
+const amounts = (value) =>
   isObject(value)
     ? Object.fromEntries(
         Object.entries(value)
-          .map(([key, amount]) => [key.replaceAll(' ', '_'), read(amount)])
+          .map(([key, amount]) => [key.replaceAll(' ', '_'), number(amount)])
           .filter(([key, amount]) => isName(key) && amount !== undefined)
           .slice(0, MAX_NAMES),
       )
@@ -78,7 +76,7 @@ const state = object({
   hp: number,
   maxHp: number,
   block: number,
-  powers: amounts(number),
+  powers: amounts,
   orbs: list(object({ model: name, passive: number, evoke: number })),
 });
 const intents = list(object({ kind: name, damage: number, hits: number }));
@@ -145,29 +143,11 @@ const FORMATS = {
         modVersion: report.modVersion,
         gameVersion: report.gameVersion,
         encounter: report.encounterId,
-        noQuestionMark: report.hasUnmarkedMismatch,
         mods: report.gameplayMods.flatMap((mod) => mod.id ?? []).slice(0, MAX_NAMES),
         inTheFight: [...new Set(inTheFight)].slice(0, MAX_NAMES),
         report: Math.random() * env.WHOLE_ONE_IN < 1 ? JSON.stringify(report) : undefined,
       };
     },
-  },
-  '/v1/vanilla-plus-ui/marks': {
-    read: object({
-      ...header,
-      rounds,
-      wrongRounds: rounds,
-      markedRounds: rounds,
-      missingRounds: rounds,
-      causes: amounts(rounds),
-    }),
-    // Axiom turns each key of an object into a field, and allows 256 fields. So the names and their rounds go in as lists.
-    toRow: ({ causes, ...count }) =>
-      count.rounds !== undefined && {
-        ...count,
-        causes: Object.keys(causes),
-        causeRounds: Object.values(causes),
-      },
   },
   '/v1/vanilla-plus-ui/error': {
     // A crash has no list, because a game that ended leaves only the name of the mod's work.

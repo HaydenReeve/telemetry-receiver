@@ -10,10 +10,8 @@ const settings = JSON.parse(
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 
 const MISMATCH = '/v1/vanilla-plus-ui/mismatch';
-const MARKS = '/v1/vanilla-plus-ui/marks';
 const ERROR = '/v1/vanilla-plus-ui/error';
 const report = read('every-field.json');
-const count = read('every-count.json');
 const error = read('every-error.json');
 
 // Counts as Cloudflare documents its own limit: a call passes while the count is below the limit.
@@ -82,17 +80,9 @@ test('a report keeps every value that the mod can send', async () => {
     modVersion: '0.1.2',
     gameVersion: 'v0.115.0',
     encounter: 'ENCOUNTER.NIBBITS',
-    noQuestionMark: false,
     mods: ['SomeMod'],
     inTheFight: ['POWER.CONSTRICT_POWER', 'HP_lost_this_turn', 'RELIC.CRACKED_CORE'],
   });
-});
-
-test('a count keeps every value that the mod can send', async () => {
-  const { send, rows } = start();
-  assert.equal(await send(count, { path: MARKS }), 204);
-  const causes = ['RELIC.CHARONS_ASHES', 'POWER.HAILSTORM_POWER'];
-  assert.deepEqual(rows(), [{ ...JSON.parse(count), causes, causeRounds: [12, 7] }]);
 });
 
 test('an error keeps every value that the mod can send', async () => {
@@ -121,19 +111,12 @@ test('a list of code stops at 30 lines', async () => {
   assert.deepEqual([rows()[0].errors.length, rows()[0].stack.length], [30, 30]);
 });
 
-test('a fight with no players, no history, and no question marks is real', async () => {
+test('a fight with no players and no history is real', async () => {
   const quiet = change((r) => {
     r.creatures.shift();
     r.gameplayMods = r.history = [];
   });
   assert.equal(await status(quiet), 204);
-  assert.equal(
-    await status(
-      change((c) => (c.causes = {}), count),
-      { path: MARKS },
-    ),
-    204,
-  );
 });
 
 test('each kind of bad request gets its own answer', async () => {
@@ -148,21 +131,14 @@ test('each kind of bad request gets its own answer', async () => {
     'null',
     '[]',
     '{}',
-    count,
+    error,
     change((r) => (r.creatures = 'hi')),
     change((r) => delete r.gameplayMods),
     change((r) => (r.schemaVersion = 2)),
   ];
   for (const body of wrong) assert.equal(await status(body), 400, body.slice(0, 50));
-  const wrongCounts = [
-    report,
-    change((c) => delete c.causes, count),
-    change((c) => delete c.rounds, count),
-    change((c) => (c.schemaVersion = 2), count),
-  ];
-  for (const body of wrongCounts) assert.equal(await status(body, { path: MARKS }), 400, body.slice(0, 50));
   const wrongErrors = [
-    count,
+    report,
     change((e) => delete e.effect, error),
     change((e) => (e.effect = 'hello'), error),
     change((e) => (e.schemaVersion = 2), error),
@@ -201,12 +177,6 @@ test('text that isn’t shaped like a name never reaches Axiom, wherever it is p
     'text in place of a list': (r, text) => (r.creatures[0].relics = text),
     'an object in place of a name': (r, text) => (r.creatures[1].move = { x: text }),
   };
-  const inCount = {
-    'a cause': (c, text) => (c.causes = { [text]: 1 }),
-    'the version': (c, text) => (c.modVersion = text),
-    'the wrong rounds': (c, text) => (c.wrongRounds = text),
-    'a new field': (c, text) => (c.note = text),
-  };
   const inError = {
     'the work': (e, text) => (e.during = text),
     'a kind of error': (e, text) => (e.errors = [text]),
@@ -216,7 +186,6 @@ test('text that isn’t shaped like a name never reaches Axiom, wherever it is p
   };
   for (const [places, from, path] of [
     [inReport, report, MISMATCH],
-    [inCount, count, MARKS],
     [inError, error, ERROR],
   ])
     for (const [place, put] of Object.entries(places))
@@ -267,16 +236,6 @@ test('a list in place of a creature is left out', async () => {
   assert.equal(whole().creatures.length, 1);
 });
 
-test('one false count can’t spoil a sum', async () => {
-  const { send, rows } = start();
-  for (const wrong of [-1, 0.5, 1e9]) {
-    const body = change((c) => Object.assign(c, { wrongRounds: wrong, causes: { bad: wrong, ok: 1000 } }), count);
-    assert.equal(await send(body, { path: MARKS }), 204);
-  }
-  for (const row of rows())
-    assert.deepEqual([row.wrongRounds, row.causes, row.causeRounds], [undefined, ['ok'], [1000]]);
-});
-
 test('a silent Axiom gets an answer to the mod before it gives up', async (t) => {
   const { timeout } = AbortSignal;
   const waits = [];
@@ -291,25 +250,24 @@ test('no list that the charts use has more than 200 names, or an empty one', asy
     r.creatures[0].relics = many(900, (i) => `R${i}`);
     r.gameplayMods = [{}, ...many(900, (i) => ({ id: `M${i}` }))];
   });
-  // Bad names don't push the good ones out.
-  const causes = Object.fromEntries([...many(300, (i) => [`<${i}>`, 1]), ...many(900, (i) => [`C${i}`, 1])]);
   assert.equal(await send(long), 204);
-  assert.equal(
-    await send(
-      change((c) => (c.causes = causes), count),
-      { path: MARKS },
-    ),
-    204,
-  );
-  const [{ inTheFight, mods }, { causes: kept }] = rows();
-  assert.deepEqual([inTheFight.length, mods.length, kept.length], [200, 200, 200]);
+  const [{ inTheFight, mods }] = rows();
+  assert.deepEqual([inTheFight.length, mods.length], [200, 200]);
   assert.equal(mods[0], 'M0');
+});
+
+test('no group of amounts has more than 200 names', async () => {
+  const { send, whole } = start();
+  // Bad names don't push the good ones out.
+  const powers = Object.fromEntries([...many(300, (i) => [`<${i}>`, 1]), ...many(900, (i) => [`P${i}`, 1])]);
+  assert.equal(await send(change((r) => (r.creatures[0].before.powers = powers))), 204);
+  assert.equal(Object.keys(whole().creatures[0].before.powers).length, 200);
 });
 
 test('one sender is stopped at 500 KB a minute, and nobody else is', async () => {
   const { send } = start();
   assert.equal(await sendUntilRefused(send, report), 250); // A report of 1.4 KB counts as 2 KB.
-  assert.equal(await send(count, { path: MARKS }), 429);
+  assert.equal(await send(error, { path: ERROR }), 429);
   assert.equal(await send(report, { ip: '203.0.113.10' }), 204);
 });
 
