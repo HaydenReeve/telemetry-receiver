@@ -1,6 +1,4 @@
 /**
- * Lists what each kind of body can contain, and turns a good body into its row in Axiom.
- *
  * Each list pairs a field with the function that checks its value. The service drops any field that the lists lack.
  */
 import { asAmounts, asErrorLines, asFlag, asName, asNumber, listOf, MAX_NAMES, objectOf } from './values.js';
@@ -82,10 +80,10 @@ const asMismatch = objectOf({
   ),
 });
 
-/** A crash has no `errors` or `stack`, because a game that ended leaves only the name of the mod's work, in `during`. */
+/** A crash has no `errors` or `stack`, because a game that ended leaves only the mod's work, in `during`. */
 const asError = objectOf({ ...versions, effect: asName, during: asName, errors: asErrorLines, stack: asErrorLines });
 
-/** Each address that the service accepts. `isValid` and `toRow` see only what `clean` found safe to keep. */
+/** `isValid` and `toRow` see only what `clean` found safe to keep. */
 export const FORMATS = {
   '/v1/vanilla-plus-ui/mismatch': {
     dataset: 'vanilla-plus-ui',
@@ -101,7 +99,6 @@ export const FORMATS = {
   },
 };
 
-/** Returns the row to keep, or `null` when the body isn't good. */
 export function readRow(text, format, env) {
   if (countItems(text) > MAX_ITEMS) return null;
   const body = format.clean(parseJson(text));
@@ -109,7 +106,7 @@ export function readRow(text, format, env) {
   return format.toRow(body, env);
 }
 
-/** Counts a little high, because text can contain the same characters. It runs before the text is parsed, to save time. */
+/** Counts a little high, because text can contain the same characters. It runs before the slow work of parsing. */
 function countItems(text) {
   return text.split(BEFORE_AN_ITEM).length;
 }
@@ -128,7 +125,7 @@ function hasGrown(body, text) {
   return JSON.stringify(body).length > text.length + SPARE_CHARACTERS;
 }
 
-/** Gives every row the small fields for the charts, and one row in every `WHOLE_ONE_IN` the whole report too. */
+/** Gives every row the small fields for the charts, and about one row in `WHOLE_ONE_IN` the whole report too. */
 function mismatchRow(report, env) {
   const modIds = report.gameplayMods.map((mod) => mod.id).filter((id) => id !== undefined);
   const isKeptWhole = Math.random() * env.WHOLE_ONE_IN < 1;
@@ -142,7 +139,6 @@ function mismatchRow(report, env) {
   };
 }
 
-/** Names each power and relic once, however many creatures have it. */
 function powersAndRelics(creatures) {
   const names = creatures.flatMap(({ before, relics }) => [...Object.keys(before?.powers ?? {}), ...(relics ?? [])]);
   return [...new Set(names)];

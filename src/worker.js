@@ -1,9 +1,8 @@
-/** Answers each request, and passes a good report on to Axiom. */
 import { FORMATS, readRow } from './formats.js';
 
 const MAX_BYTES = 128 * 1024;
 
-/** The mod stops waiting after 5 seconds, so it still gets an answer when Axiom is silent. */
+/** The mod stops waiting after 5 seconds. This shorter limit answers it even when Axiom is silent. */
 const AXIOM_TIMEOUT_MS = 4000;
 
 export default {
@@ -52,15 +51,13 @@ function isAllowedSize(bytes) {
   return bytes >= 0 && bytes <= MAX_BYTES;
 }
 
-/** Counts the kilobytes towards one of the limits in `wrangler.jsonc`, and returns `false` when it is used up. */
+/** The limits in `wrangler.jsonc` count kilobytes a minute, not requests. */
 async function trySpend(limiter, key, kilobytes) {
   const { success } = await limiter.limit({ key, delta: kilobytes });
   return success;
 }
 
 /**
- * Names the sender by the first three groups of the address, such as `2001:db8:7`.
- *
  * One customer can own every IPv6 address that starts with the same three groups, so those count as one sender. The
  * zeros stand in for the groups that `::` leaves out. An IPv4 address stays whole, as in `203.0.113.9:0:0`.
  */
@@ -70,11 +67,7 @@ function senderOf(request) {
   return [...beforeTheGap.split(':'), 0, 0].slice(0, 3).join(':');
 }
 
-/**
- * Adds one row to a dataset, and says whether Axiom took it.
- *
- * Cloudflare adds `CF-Connecting-IP` to what a Worker sends. The made-up address hides the sender's from Axiom.
- */
+/** The made-up address in `CF-Connecting-IP` hides the sender's from Axiom. */
 async function sendToAxiom(row, dataset, env) {
   try {
     const response = await fetch(`https://${env.AXIOM_DOMAIN}/v1/ingest/${dataset}`, {

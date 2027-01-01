@@ -5,13 +5,12 @@
  * when nothing is, and JSON then leaves the field out. `listOf` and `objectOf` build such a function from smaller ones.
  */
 
-/** The most names in one group of amounts, and in each of the two lists that a row has for the charts. */
+/** The most names in one group of amounts, and in each list that a row has for the charts. */
 export const MAX_NAMES = 200;
 
-/** The most lines in each list of an error. */
-const MAX_LINES = 30;
+const MAX_ERROR_LINES = 30;
 
-/** Takes the place of text that breaks the rules, so that the row still shows that something was there. */
+/** Replaces text that breaks the rules, so the row still shows that something was there. */
 const REMOVED = '(removed)';
 
 /** A name from the game or the mod, such as `RELIC.CRACKED_CORE`. */
@@ -39,7 +38,7 @@ export function asName(value) {
 
 export function asErrorLines(value) {
   if (!Array.isArray(value)) return undefined;
-  return value.slice(0, MAX_LINES).map((line) => (isErrorLine(line) ? line : REMOVED));
+  return value.slice(0, MAX_ERROR_LINES).map((line) => (isErrorLine(line) ? line : REMOVED));
 }
 
 /**
@@ -55,7 +54,6 @@ export function asAmounts(value) {
   return Object.fromEntries(good.slice(0, MAX_NAMES));
 }
 
-/** Builds the function for a list, which leaves out each item that has nothing safe to keep. */
 export function listOf(asItem) {
   return (value) => {
     if (!Array.isArray(value)) return undefined;
@@ -63,7 +61,6 @@ export function listOf(asItem) {
   };
 }
 
-/** Builds the function for an object, which drops each field that `fields` doesn't name. */
 export function objectOf(fields) {
   return (value) => {
     if (!isObject(value)) return undefined;
