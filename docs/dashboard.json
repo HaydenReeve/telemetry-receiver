@@ -1,0 +1,88 @@
+{
+	"name": "Vanilla+ UI reports",
+	"owner": "X-AXIOM-EVERYONE",
+	"description": "Wrong rounds and errors that Vanilla+ UI reported. The mod reports only rounds that it got wrong without showing a `?`, so a count isn't a rate. Anyone can send a false report, so confirm each one.",
+	"schemaVersion": 2,
+	"refreshTime": 0,
+	"timeWindowStart": "qr-now-30d",
+	"timeWindowEnd": "qr-now",
+	"charts": [
+		{
+			"id": "versions",
+			"type": "Table",
+			"name": "Versions reporting, newest first",
+			"query": {
+				"apl": "['vanilla-plus-ui']\n| summarize wrongRounds = countif(isempty(effect)), errorReports = countif(isnotempty(effect)), latest = max(_time) by modVersion, gameVersion\n| order by latest desc"
+			}
+		},
+		{
+			"id": "wrong-forecasts",
+			"type": "Table",
+			"name": "Wrong forecasts, newest first",
+			"query": {
+				"apl": "['vanilla-plus-ui']\n| where isempty(effect) and isnotempty(report)\n| top 50 by _time desc\n| extend body = parse_json(report)\n| extend creature = body.creatures\n| mv-expand creature\n| where isnotnull(creature.fits) and (tobool(creature.fits) == false or report !contains '\"fits\":false')\n| extend seen = tostring(_time), fightRound = toint(body.round), who = tostring(creature.model), slot = toint(creature.slot)\n| extend likeliest = strcat(tostring(creature.forecast[0].hp), ' HP, ', tostring(creature.forecast[0].block), ' block, at ', tostring(round(todouble(creature.forecast[0].chance) * 100)), '%')\n| extend happened = strcat(tostring(creature.after.hp), ' HP, ', tostring(creature.after.block), ' block')\n| extend wrong = iff(tobool(creature.fits) == false, 'on its own', 'only with the others')\n| summarize n = count() by seen, slot, modVersion, encounter, fightRound, who, likeliest, happened, wrong\n| project-away n, slot\n| order by seen desc"
+			}
+		},
+		{
+			"id": "in-wrong-rounds",
+			"type": "Table",
+			"name": "Powers, relics, and mods in wrong rounds",
+			"query": {
+				"apl": "['vanilla-plus-ui']\n| where isempty(effect)\n| extend thing = array_concat(inTheFight, mods)\n| mv-expand thing to typeof(string)\n| where thing matches regex '^(POWER|RELIC)[.][A-Z0-9_-]*[A-Z0-9]$' or set_has_element(mods, thing)\n| summarize wrongRounds = count() by thing\n| order by wrongRounds desc\n| limit 20"
+			}
+		},
+		{
+			"id": "cards",
+			"type": "Table",
+			"name": "Cards that acted after the turn ended, in wrong rounds",
+			"query": {
+				"apl": "['vanilla-plus-ui']\n| where isempty(effect) and isnotempty(report)\n| extend body = parse_json(report)\n| extend entry = body.history\n| mv-expand entry\n| extend card = tostring(entry.model)\n| where card startswith 'CARD.'\n| summarize wrongRounds = dcount(_time) by card\n| order by wrongRounds desc\n| limit 20"
+			}
+		},
+		{
+			"id": "errors",
+			"type": "Table",
+			"name": "Errors, most common first",
+			"query": {
+				"apl": "['vanilla-plus-ui']\n| where isnotempty(effect)\n| summarize reports = count(), latest = max(_time) by effect, during, exceptions = tostring(errors), stackTrace = tostring(stack), modVersion\n| order by reports desc\n| limit 20"
+			}
+		}
+	],
+	"layout": [
+		{
+			"i": "versions",
+			"x": 0,
+			"y": 0,
+			"w": 12,
+			"h": 5
+		},
+		{
+			"i": "wrong-forecasts",
+			"x": 0,
+			"y": 5,
+			"w": 12,
+			"h": 9
+		},
+		{
+			"i": "in-wrong-rounds",
+			"x": 0,
+			"y": 14,
+			"w": 6,
+			"h": 9
+		},
+		{
+			"i": "cards",
+			"x": 6,
+			"y": 14,
+			"w": 6,
+			"h": 9
+		},
+		{
+			"i": "errors",
+			"x": 0,
+			"y": 23,
+			"w": 12,
+			"h": 9
+		}
+	]
+}

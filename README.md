@@ -133,7 +133,7 @@ Check the live address with the steps in [Run the service](docs/running.md).
 
 Then put the address in the mod, and release it. Until a build has the address, it doesn't send reports.
 
-The same page has the queries that read the data, and the steps to switch the service off or replace its token.
+The same page has the steps to load the Axiom dashboard, the queries that read the data, and the steps to switch the service off or replace its token.
 
 ## Change what it accepts
 
@@ -156,7 +156,7 @@ Wrangler and npm look for their files at the root.
 
 - `src/` holds the service.
 - `tests/` holds the tests, an example of each body, and the reporter that prints results for the shared check.
-- `docs/` holds the steps to run the service after its first deploy.
+- `docs/` holds the steps to run the service after its first deploy, and the Axiom dashboard.
 - `assets/readme/` holds this page's picture.
 - `wrangler.jsonc` holds the service's settings.
 - `package.json` and `package-lock.json` pin Wrangler and what it brings. The service itself doesn't need a package.
