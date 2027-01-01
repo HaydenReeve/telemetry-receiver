@@ -140,7 +140,6 @@ Wrangler and npm look for their files at the root.
 - `assets/readme/` holds this page's picture.
 - `wrangler.jsonc` holds the service's settings.
 - `package.json` and `package-lock.json` pin Wrangler and what it brings. The service itself doesn't need a package.
-- `.githooks/` holds the leak guard hooks, described in its [README](.githooks/README.md).
 - `.github/` holds the workflows and the versions of the shared checks from [`HaydenReeve/.github`](https://github.com/HaydenReeve/.github).
 
 ## Licence
