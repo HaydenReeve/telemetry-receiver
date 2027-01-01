@@ -82,6 +82,55 @@ This query shows how often each error came in, and what it did to the mod.
 - **`endedDuring`** means that the game ended during the work in `during`. Something else can end it at that moment, such as a power cut, so look for more than one before you act.
 - **A line of `stack`**, such as `VanillaPlusUI.Display.BarMarks.Add+31`, is a method and a position in its compiled code. A method that a mod has patched doesn't show a position. To find a position, decompile the same version of the mod or the game.
 
+## The dashboard
+
+[`dashboard.json`](dashboard.json) defines an Axiom dashboard of the reports from the last 30 days.
+
+| Chart | What it tells you |
+| --- | --- |
+| **Versions reporting** | Whether reports arrive, from which versions of the mod and the game, and when the last one came. |
+| **Wrong forecasts** | What the mod thought likeliest and what happened, for the creatures in the 50 most recent wrong rounds. `on its own` means that no outcome of the forecast fits that creature. `only with the others` means that each creature fits alone, but not all together. |
+| **Powers, relics, and mods** | Which were in the most wrong rounds. |
+| **Cards that acted after the turn ended** | Which cards dealt damage, gave block, or finished playing between the end of the players' turn and the result. The rows don't hold the cards that players played before that. |
+| **Errors** | How often each error came in, and from which version. |
+
+The mod reports only rounds that it got wrong without showing a `?`, so a high count doesn't mean a high failure rate. A relic that many players hold can top a list for that alone.
+
+**Wrong forecasts** and **Cards that acted after the turn ended** read `report`. If you raise `WHOLE_ONE_IN` in `wrangler.jsonc` above 1, some rows have no `report`, and both charts miss them.
+
+### Load it
+
+These steps send the file to Axiom's API, because Axiom's documentation describes no way to import a dashboard file on its website.
+
+1. In Axiom, press **New API token** under **Settings**, **API tokens**.
+2. Name the token `dashboard:load`, with an end date of the next day.
+3. In **Permissions**, choose **Advanced**.
+4. In **Advanced permissions**, choose **Custom**.
+5. Under `Organization`, give **Dashboards** the **Create** and **Update** permissions, and nothing else.
+6. Press **Create token**.
+7. Copy the token.
+8. Run these commands in PowerShell 7, from the root of the repository. They ask for the token, then print `created`, or `updated` the next time.
+
+	```powershell
+	$body = @{
+	    uid = 'vanilla-plus-ui'
+	    overwrite = $true
+	    dashboard = Get-Content -Raw docs/dashboard.json | ConvertFrom-Json
+	} | ConvertTo-Json -Depth 10
+	$send = @{
+	    Uri = 'https://api.axiom.co/v2/dashboards'
+	    Method = 'Post'
+	    ContentType = 'application/json'
+	    Body = $body
+	    Authentication = 'Bearer'
+	    Token = Read-Host -AsSecureString 'Token'
+	}
+	(Invoke-RestMethod @send).status
+	```
+
+9. Delete the token in Axiom.
+10. In **Dashboards**, press **Vanilla+ UI reports**. Loading the file again replaces any change that you made to the dashboard in Axiom.
+
 ## Switch it off
 
 Set `workers_dev` to `false` in `wrangler.jsonc`, and merge the change.
@@ -92,7 +141,7 @@ Cloudflare's dashboard has a [**Disable** button](https://developers.cloudflare.
 
 ## Replace the token
 
-Replace it when a row appears in Axiom that the service couldn't have written, or before it expires if you gave it an end date.
+A row in Axiom that the service couldn't have written means that someone else has the token. Replace the token then. If you gave it an end date, also replace it before that date.
 
 One sign of such a row is a field that isn't in `src/formats.js`. Axiom adds `_time` and `_sysTime` itself.
 
