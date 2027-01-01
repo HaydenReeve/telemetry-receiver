@@ -141,7 +141,7 @@ Cloudflare's dashboard has a [**Disable** button](https://developers.cloudflare.
 
 ## Replace the token
 
-Replace it when a row appears in Axiom that the service couldn't have written, or before it expires if you gave it an end date.
+A row in Axiom that the service couldn't have written means that someone else has the token. Replace the token then. If you gave it an end date, also replace it before that date.
 
 One sign of such a row is a field that isn't in `src/formats.js`. Axiom adds `_time` and `_sysTime` itself.
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="The checks from report to Axiom: address, type, size, sender, body, and everyone. A failed one has its own answer.">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Each report passes six checks on its way to Axiom: address, type, size, sender, body, and a limit that all senders share. Each failed check answers with its own status code.">
 </p>
 
 # telemetry-receiver
@@ -17,13 +17,13 @@ It accepts reports from [Vanilla+ UI](https://github.com/HaydenReeve/sts2-vanill
 | Request | Body |
 | --- | --- |
 | `POST /v1/vanilla-plus-ui/mismatch` | One round that ended differently from the mod's forecast, with no `?` to warn of it, in the format of [`every-field.json`](tests/every-field.json) |
-| `POST /v1/vanilla-plus-ui/error` | One error in the mod, or the name of the mod's work that the game's last launch ended during, as in [`every-error.json`](tests/every-error.json) |
+| `POST /v1/vanilla-plus-ui/error` | One error in the mod. If the game ended while the mod was working, the body instead names that work. Both use the format of [`every-error.json`](tests/every-error.json). |
 
 A report of a wrong round has the HP, block, powers, relics, and orbs of everyone in the fight. It has the forecast, what happened, and the cards and hits behind the result. It also has the versions of the game and the mod, and the ID and version of each mod that changes gameplay.
 
-A report of an error has what the error did to the mod, what the mod was doing, the exception types, and the stack trace as method names.
+A report of an error has the versions of the game and the mod. It also has what the error did to the mod, what the mod was doing, the exception types, and the stack trace as method names.
 
-No address gives any data back.
+The service only receives data. Each of its answers is a bare status code.
 
 ## See it work
 
@@ -91,7 +91,7 @@ Follow these steps in order, because the public address and the region are hard 
 
 ### Put the service online
 
-Run these commands at the root of the repository for the first deploy.
+Fork this repository and clone your fork. Then run these commands at its root for the first deploy.
 
 ```powershell
 npm ci
@@ -111,7 +111,7 @@ Cloudflare's [Git integration](https://developers.cloudflare.com/workers/ci-cd/b
 
 1. Merge any change that you made to `wrangler.jsonc`, because the next deploy uses the file on `main`.
 2. In Cloudflare, open the Worker's **Settings**, go to **Builds**, and press **GitHub**.
-3. Give Cloudflare's GitHub app access to this repository alone.
+3. Give Cloudflare's GitHub app access to your fork alone.
 4. Save these settings:
 
 	| Setting | Value |
@@ -131,7 +131,7 @@ Change the service's settings only in `wrangler.jsonc`, and merge the change. A 
 
 Check the live address with the steps in [Run the service](docs/running.md).
 
-Then put the address in the mod, and release it. Until a build has the address, it doesn't send reports.
+Then put the address in your copy of the mod, and release it. Only a build with the address can send reports.
 
 The same page has the steps to load the Axiom dashboard, the queries that read the data, and the steps to switch the service off or replace its token.
 
@@ -155,12 +155,12 @@ node --test
 Wrangler and npm look for their files at the root.
 
 - `src/` holds the service: `worker.js` answers each request, `formats.js` says what a body can contain, and `values.js` checks each value.
-- `tests/` holds the tests, an example of each body, and the reporter that prints results for the shared check.
+- `tests/` holds the tests, an example of each body, and the reporter that formats test results for the `Unit tests` check on pull requests.
 - `docs/` holds the steps to run the service after its first deploy, and the Axiom dashboard.
 - `assets/readme/` holds this page's picture.
 - `wrangler.jsonc` holds the service's settings.
 - `package.json` and `package-lock.json` pin Wrangler and what it brings. The service itself doesn't need a package.
-- `.github/` holds the workflows and the versions of the shared checks from [`HaydenReeve/.github`](https://github.com/HaydenReeve/.github).
+- `.github/` holds the workflows, and pins the version of each check that comes from [`HaydenReeve/.github`](https://github.com/HaydenReeve/.github).
 
 ## Licence
 
