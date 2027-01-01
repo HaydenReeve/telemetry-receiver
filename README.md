@@ -137,10 +137,10 @@ The same page has the queries that read the data, and the steps to switch the se
 
 ## Change what it accepts
 
-`FORMATS` in `src/worker.js` lists each address with the fields that it accepts.
+In `src/formats.js`, `FORMATS` lists each address, and the lists above it name the fields of each body.
 
-- **To add a field,** add it to `FORMATS` and to the example file, then merge the change. The mod can send it once that deploy finishes. Until the service knows a field, it drops it. A new field of a wrong round goes into `report`, so add it to `toRow` too if you want to search by it.
-- **To add a mod,** add its addresses to `FORMATS`, and create a dataset with the same name as the mod. Axiom's free plan [limits the number of datasets](https://axiom.co/docs/reference/limits). A token's access can't change later, so [replace the token](docs/running.md#replace-the-token) with one that covers every dataset. Then merge the change.
+- **To add a field,** add it to its list in `src/formats.js` and to the example file, then merge the change. The mod can send it once that deploy finishes. Until the service knows a field, it drops it. A new field of a wrong round goes into `report`, so add it to `mismatchRow` too if you want to search by it.
+- **To add a mod,** add its addresses, fields, and `dataset` name to `src/formats.js`, and create a dataset with the same name as the mod. Axiom's free plan [limits the number of datasets](https://axiom.co/docs/reference/limits). A token's access can't change later, so [replace the token](docs/running.md#replace-the-token) with one that covers every dataset. Then merge the change.
 
 ## Development
 
@@ -154,7 +154,7 @@ node --test
 
 Wrangler and npm look for their files at the root.
 
-- `src/` holds the service.
+- `src/` holds the service: `worker.js` answers each request, `formats.js` says what a body can contain, and `values.js` checks each value.
 - `tests/` holds the tests, an example of each body, and the reporter that prints results for the shared check.
 - `docs/` holds the steps to run the service after its first deploy.
 - `assets/readme/` holds this page's picture.

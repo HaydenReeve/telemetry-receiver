@@ -94,7 +94,7 @@ Cloudflare's dashboard has a [**Disable** button](https://developers.cloudflare.
 
 Replace it when a row appears in Axiom that the service couldn't have written, or before it expires if you gave it an end date.
 
-One sign of such a row is a field that isn't in `src/worker.js`. Axiom adds `_time` and `_sysTime` itself.
+One sign of such a row is a field that isn't in `src/formats.js`. Axiom adds `_time` and `_sysTime` itself.
 
 1. In Axiom, create another **Basic** token for every dataset that the service uses.
 2. Run `npx wrangler login --use-keyring`.
