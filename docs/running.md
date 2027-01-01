@@ -31,35 +31,25 @@ curl @check --data-binary '@LICENSE' "$mod/mismatch?[1-60]"
 
 Cloudflare's count is approximate, so send the burst again if it doesn't reach `429`.
 
-### Check the tokens
+### Check the rows and the token
 
-These checks show that each token does only its own job.
+This query shows the report and the error in Axiom's **Query** tab.
 
-Use the domain from `AXIOM_DOMAIN`.
-
-```powershell
-$axiom = 'https://us-east-1.aws.edge.axiom.co/v1'
-$add = Read-Host -MaskInput 'The token that adds data'
-$read = Read-Host -MaskInput 'The token that reads data'
-$query = '{"apl": "[''vanilla-plus-ui''] | limit 5", "startTime": "now-1d", "endTime": "now"}'
-
-# The token that adds data can't read: 403.
-curl @check -H "Authorization: Bearer $add" --data $query "$axiom/query/_apl?format=tabular"
-
-# The token that reads can't add data: 403.
-curl @check -H "Authorization: Bearer $read" --data '[{"note": "test"}]' "$axiom/ingest/vanilla-plus-ui"
-
-# The token that reads can read: the two rows, then 200.
-curl @check -H "Authorization: Bearer $read" --data $query "$axiom/query/_apl?format=tabular"
+```kusto
+['vanilla-plus-ui']
+| limit 5
 ```
 
-Then check that no row contains your IP address.
+1. Check that no row contains your IP address.
+2. Open the token under **Settings**, **API tokens**. Its permissions should read **Basic**, with `vanilla-plus-ui` as its only dataset.
 
 ## Read the data
 
 Paste a query into the **Query** tab in Axiom.
 
-Anyone can send a false report that looks real, so treat each one as a lead to confirm. A name can still spell a short sentence or a web address, so don't act on either. Give an AI agent only the token that reads.
+Anyone can send a false report that looks real, so treat each one as a lead to confirm. A name can still spell a short sentence or a web address, so don't act on either.
+
+An AI agent can read the data through [Axiom's MCP server](https://axiom.co/docs/console/intelligence/mcp-server). The agent then acts as you. In the agent's settings, block the Axiom tools that change or delete things.
 
 The lists in a row, such as `inTheFight` and `mods`, stop at 200 names.
 
@@ -94,9 +84,9 @@ This query shows how often each error came in, and what it did to the mod.
 
 ## Switch it off
 
-Set `workers_dev` to `false` in `wrangler.jsonc`, and deploy.
+Set `workers_dev` to `false` in `wrangler.jsonc`, and merge the change.
 
-Each installed mod then stops at its next report, and tries again when the game next starts. To switch the service on at the same address, set `workers_dev` back to `true` and deploy.
+Each installed mod then stops at its next report, and tries again when the game next starts. To switch the service on at the same address, set `workers_dev` back to `true` and merge that.
 
 Cloudflare's dashboard has a [**Disable** button](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/#disabling-workersdev-in-the-dashboard) that works faster, but the next deploy switches the service on again.
 
@@ -107,5 +97,7 @@ Replace it when a row appears in Axiom that the service couldn't have written, o
 One sign of such a row is a field that isn't in `src/worker.js`. Axiom adds `_time` and `_sysTime` itself.
 
 1. In Axiom, create another **Basic** token for every dataset that the service uses.
-2. Run `npx wrangler secret put AXIOM_TOKEN`, which asks for the new token. The service uses it straight away.
-3. Delete the old token in Axiom.
+2. Run `npx wrangler login --use-keyring`.
+3. Run `npx wrangler secret put AXIOM_TOKEN`, which asks for the new token. The service uses it straight away.
+4. Run `npx wrangler logout`.
+5. Delete the old token in Axiom.
