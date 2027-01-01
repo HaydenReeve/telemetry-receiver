@@ -87,11 +87,11 @@ Follow these steps in order, because the public address and the region are hard 
 2. In Cloudflare, open `Workers & Pages` and read **Your subdomain**. It's part of the service's public address, so [change it](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) now if it says something about you. Each build of the mod keeps the address that it shipped with, so don't change the subdomain after a release.
 3. When you create your Axiom organisation, choose its [region](https://axiom.co/docs/reference/edge-deployments). You can't change it later. Set `AXIOM_DOMAIN` in `wrangler.jsonc` to that region's domain.
 4. In Axiom, create a dataset with the name `vanilla-plus-ui` and the kind **Events**.
-5. Create two [API tokens](https://axiom.co/docs/reference/tokens), each for that dataset alone. A **Basic** token adds data, and the service uses it. An **Advanced** token that can only query is for reading. Copy each one when it appears, because Axiom shows it only once.
+5. Create a **Basic** [API token](https://axiom.co/docs/reference/tokens) for that dataset alone. It can add data and do nothing else. Name it after what uses it, such as `telemetry-receiver:vanilla-plus-ui:ingest`. Copy it when it appears, because Axiom shows it only once.
 
 ### Put the service online
 
-Run these commands at the root of the repository.
+Run these commands at the root of the repository for the first deploy.
 
 ```powershell
 npm ci
@@ -102,14 +102,34 @@ npx wrangler deploy
 
 - `npm ci` installs [Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's deploy tool, at the version in `package.json`.
 - `--use-keyring` encrypts your Cloudflare login, and stores its key in the system's keychain. If Wrangler warns that it can't use the keychain, it writes a plain text file.
-- `secret put` asks for the **Basic** token. The first time, it also asks to create the Worker, so answer yes.
+- `secret put` asks for the token. The first time, it also asks to create the Worker, so answer yes.
 - `deploy` prints the service's address.
 
-Change settings only in `wrangler.jsonc`, then deploy again. A deploy replaces what the dashboard changed in those settings, and keeps the token.
+### Deploy each merge
+
+Cloudflare's [Git integration](https://developers.cloudflare.com/workers/ci-cd/builds/) tests and deploys each push to `main`.
+
+1. Merge any change that you made to `wrangler.jsonc`, because the next deploy uses the file on `main`.
+2. In Cloudflare, open the Worker's **Settings**, go to **Builds**, and press **GitHub**.
+3. Give Cloudflare's GitHub app access to this repository alone.
+4. Save these settings:
+
+	| Setting | Value |
+	| --- | --- |
+	| Production branch | `main` |
+	| Build command | `node --test` |
+	| Deploy command | `npx wrangler deploy` |
+	| Builds for Preview branches | Off |
+	| API token | The one that Cloudflare creates |
+
+	The build command runs the tests before each deploy. Only `main` needs a build.
+5. Run `npx wrangler logout`, because your login can change far more than this Worker.
+
+Change the service's settings only in `wrangler.jsonc`, and merge the change. A deploy replaces what the dashboard changed in those settings, and keeps the token.
 
 ### After the deploy
 
-Check the live address and both tokens with the steps in [Run the service](docs/running.md).
+Check the live address with the steps in [Run the service](docs/running.md).
 
 Then put the address in the mod, and release it. Until a build has the address, it doesn't send reports.
 
@@ -119,8 +139,8 @@ The same page has the queries that read the data, and the steps to switch the se
 
 `FORMATS` in `src/worker.js` lists each address with the fields that it accepts.
 
-- **To add a field,** add it to `FORMATS` and to the example file, then deploy. The mod can send it after that. Until the service knows a field, it drops it. A new field of a wrong round goes into `report`, so add it to `toRow` too if you want to search by it.
-- **To add a mod,** add its addresses to `FORMATS`, and create a dataset with the same name as the mod. Axiom's free plan [limits the number of datasets](https://axiom.co/docs/reference/limits). A token's access can't change later, so [replace both tokens](docs/running.md#replace-the-token) with ones that cover every dataset. Then deploy.
+- **To add a field,** add it to `FORMATS` and to the example file, then merge the change. The mod can send it once that deploy finishes. Until the service knows a field, it drops it. A new field of a wrong round goes into `report`, so add it to `toRow` too if you want to search by it.
+- **To add a mod,** add its addresses to `FORMATS`, and create a dataset with the same name as the mod. Axiom's free plan [limits the number of datasets](https://axiom.co/docs/reference/limits). A token's access can't change later, so [replace the token](docs/running.md#replace-the-token) with one that covers every dataset. Then merge the change.
 
 ## Development
 
